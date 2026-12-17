@@ -1,4 +1,4 @@
-name: Publish Stick War 2: Order Empire
+name: "Publish Stick War 2: Order Empire"
 on:
   push:
     branches:
