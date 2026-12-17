@@ -33,6 +33,16 @@
       box-shadow: 0 18px 55px #0009;
     }
     #game-shell ruffle-player { width: 100%; height: 100%; display: block; }
+    #game-shell:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      max-height: none;
+      aspect-ratio: auto;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    #game-shell:fullscreen ruffle-player { width: 100%; height: 100%; }
     #status {
       position: absolute;
       inset: 0;
@@ -49,16 +59,38 @@
     #status[hidden] { display: none; }
     #status p { max-width: 42rem; margin: 0; line-height: 1.5; }
     #status .detail { color: #cbbda9; font-size: .85rem; overflow-wrap: anywhere; }
-    #retry {
+    #retry, #fullscreen-toggle {
       border: 1px solid #c79a5b;
       border-radius: 6px;
-      padding: 9px 16px;
+      padding: 9px 14px;
       color: #171311;
       background: #d2b98d;
       font: inherit;
       font-weight: 700;
       cursor: pointer;
     }
+    #retry { padding-inline: 16px; }
+    #fullscreen-toggle {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 4;
+      box-shadow: 0 2px 8px #0009;
+    }
+    #fullscreen-note {
+      position: absolute;
+      top: 58px;
+      right: 12px;
+      z-index: 4;
+      max-width: min(80%, 20rem);
+      color: #f5ead7;
+      background: #171311e8;
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: .8rem;
+      text-align: right;
+    }
+    #fullscreen-note:empty { display: none; }
     footer {
       width: min(100%, 850px);
       margin-top: 14px;
@@ -70,17 +102,23 @@
   </style>
   <script>
     window.RufflePlayer = window.RufflePlayer || {};
-    window.RufflePlayer.config = { autoplay: "on", letterbox: "fullscreen" };
+    window.RufflePlayer.config = {
+      autoplay: "on",
+      letterbox: "fullscreen",
+      logLevel: "debug"
+    };
   </script>
   <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
 </head>
 <body>
   <header>
     <h1>Stick Empires</h1>
-    <p class="subtitle">Version 2.37</p>
+    <p class="subtitle">Version 2.37 · Page by floatieduckie25</p>
   </header>
 
   <main id="game-shell" aria-label="Stick Empires game">
+    <button id="fullscreen-toggle" type="button" aria-pressed="false">⛶ Full screen</button>
+    <span id="fullscreen-note" role="status" aria-live="polite"></span>
     <div id="status" role="status" aria-live="polite">
       <p>Loading Stick Empires…</p>
     </div>
@@ -88,14 +126,40 @@
 
   <footer>
     <p>This page runs the Flash game with Ruffle. An internet connection is needed to load the player.</p>
-    <p>Sign-in, sign-up, and multiplayer depend on the original game servers and may not be available in a browser.</p>
+    <p>Game sign-in, sign-up, and multiplayer need the original game service. This page does not create or store account passwords.</p>
   </footer>
 
   <script>
     (() => {
       const status = document.getElementById("status");
       const shell = document.getElementById("game-shell");
+      const fullscreenToggle = document.getElementById("fullscreen-toggle");
+      const fullscreenNote = document.getElementById("fullscreen-note");
       const gameUrl = new URL("./stickempires2.37.swf", document.baseURI);
+
+      function syncFullscreenButton() {
+        const active = document.fullscreenElement === shell;
+        fullscreenToggle.textContent = active ? "⛶ Exit full screen" : "⛶ Full screen";
+        fullscreenToggle.setAttribute("aria-pressed", String(active));
+      }
+
+      fullscreenToggle.addEventListener("click", async () => {
+        fullscreenNote.textContent = "";
+        try {
+          if (document.fullscreenElement === shell) {
+            await document.exitFullscreen();
+          } else if (shell.requestFullscreen) {
+            await shell.requestFullscreen();
+          } else {
+            throw new Error("Full screen is not supported by this browser.");
+          }
+        } catch (error) {
+          fullscreenNote.textContent = error && error.message
+            ? error.message
+            : "Your browser could not open full screen.";
+        }
+      });
+      document.addEventListener("fullscreenchange", syncFullscreenButton);
 
       function showError(error) {
         status.hidden = false;
