@@ -23,9 +23,8 @@
     .subtitle { margin: 6px 0 0; color: #d2b98d; }
     #game-shell {
       position: relative;
-      width: min(100%, 960px);
-      aspect-ratio: 4 / 3;
-      max-height: calc(100vh - 160px);
+      width: min(100%, 960px, calc((100vh - 160px) * 17 / 14));
+      aspect-ratio: 17 / 14;
       background: #090909;
       border: 1px solid #8c6a3f;
       border-radius: 8px;
@@ -43,6 +42,28 @@
       box-shadow: none;
     }
     #game-shell:fullscreen ruffle-player { width: 100%; height: 100%; }
+    #online-blocker {
+      position: absolute;
+      left: 39%;
+      right: 1%;
+      bottom: 2%;
+      height: 7%;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      padding: 0 6px;
+      border: 1px solid #8c6a3f;
+      border-radius: 3px;
+      color: #d2b98d;
+      background: #090909;
+      font-size: clamp(.48rem, 1.25vw, .78rem);
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-align: center;
+      text-transform: uppercase;
+      pointer-events: auto;
+    }
+    #online-blocker[hidden] { display: none; }
     #status {
       position: absolute;
       inset: 0;
@@ -119,6 +140,7 @@
   <main id="game-shell" aria-label="Stick War 2 single-player campaign">
     <button id="fullscreen-toggle" type="button" aria-pressed="false">⛶ Full screen</button>
     <span id="fullscreen-note" role="status" aria-live="polite"></span>
+    <span id="online-blocker" aria-hidden="true">Offline campaign only</span>
     <div id="status" role="status" aria-live="polite">
       <p>Loading the single-player campaign…</p>
     </div>
@@ -135,6 +157,7 @@
       const shell = document.getElementById("game-shell");
       const fullscreenToggle = document.getElementById("fullscreen-toggle");
       const fullscreenNote = document.getElementById("fullscreen-note");
+      const onlineBlocker = document.getElementById("online-blocker");
       const gameUrl = new URL("./stickwar2.swf", document.baseURI);
 
       function syncFullscreenButton() {
@@ -160,6 +183,16 @@
         }
       });
       document.addEventListener("fullscreenchange", syncFullscreenButton);
+
+      shell.addEventListener("pointerdown", (event) => {
+        if (onlineBlocker.hidden) return;
+        const bounds = shell.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width;
+        const y = (event.clientY - bounds.top) / bounds.height;
+        if (x >= 0.03 && x <= 0.38 && y >= 0.88) {
+          window.setTimeout(() => { onlineBlocker.hidden = true; }, 250);
+        }
+      });
 
       function showError(error) {
         status.hidden = false;
