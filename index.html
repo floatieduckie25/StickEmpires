@@ -88,13 +88,14 @@
 
   <footer>
     <p>This page runs the Flash game with Ruffle. An internet connection is needed to load the player.</p>
-    <p>The original game may need online services that a static GitHub Pages site cannot provide.</p>
+    <p>Sign-in, sign-up, and multiplayer depend on the original game servers and may not be available in a browser.</p>
   </footer>
 
   <script>
     (() => {
       const status = document.getElementById("status");
       const shell = document.getElementById("game-shell");
+      const gameUrl = new URL("./stickempires2.37.swf", document.baseURI);
 
       function showError(error) {
         status.hidden = false;
@@ -115,6 +116,8 @@
         status.hidden = false;
         status.replaceChildren(document.createTextNode("Loading Stick Empires…"));
         try {
+          const asset = await fetch(gameUrl, { method: "HEAD", cache: "no-store" });
+          if (!asset.ok) throw new Error("The game file could not be reached (HTTP " + asset.status + ").");
           const source = window.RufflePlayer && window.RufflePlayer.newest();
           if (!source) throw new Error("Ruffle did not load. Check your internet connection.");
           shell.querySelector("ruffle-player")?.remove();
@@ -122,7 +125,7 @@
           player.style.width = "100%";
           player.style.height = "100%";
           shell.appendChild(player);
-          await player.ruffle().load("stickempires2.37.swf");
+          await player.ruffle().load(gameUrl.href);
           status.hidden = true;
         } catch (error) {
           showError(error);
