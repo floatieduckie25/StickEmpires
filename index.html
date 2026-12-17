@@ -36,15 +36,29 @@
     #status {
       position: absolute;
       inset: 0;
-      z-index: 1;
+      z-index: 2;
       display: grid;
-      place-items: center;
+      align-content: center;
+      justify-items: center;
+      gap: 12px;
       padding: 24px;
       text-align: center;
       color: #f5ead7;
       background: #090909;
     }
     #status[hidden] { display: none; }
+    #status p { max-width: 42rem; margin: 0; line-height: 1.5; }
+    #status .detail { color: #cbbda9; font-size: .85rem; overflow-wrap: anywhere; }
+    #retry {
+      border: 1px solid #c79a5b;
+      border-radius: 6px;
+      padding: 9px 16px;
+      color: #171311;
+      background: #d2b98d;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
     footer {
       width: min(100%, 850px);
       margin-top: 14px;
@@ -67,32 +81,55 @@
   </header>
 
   <main id="game-shell" aria-label="Stick Empires game">
-    <div id="status" role="status">Loading the Flash player…</div>
+    <div id="status" role="status" aria-live="polite">
+      <p>Loading Stick Empires…</p>
+    </div>
   </main>
 
   <footer>
-    <p>This page runs the supplied SWF with Ruffle. Ruffle is loaded from its official CDN, so an internet connection is needed.</p>
-    <p>The original game may need network services that a static GitHub Pages site cannot provide. See README.md for details.</p>
+    <p>This page runs the Flash game with Ruffle. An internet connection is needed to load the player.</p>
+    <p>The original game may need online services that a static GitHub Pages site cannot provide.</p>
   </footer>
 
   <script>
-    (async () => {
+    (() => {
       const status = document.getElementById("status");
       const shell = document.getElementById("game-shell");
-      try {
-        const source = window.RufflePlayer && window.RufflePlayer.newest();
-        if (!source) throw new Error("Ruffle did not load. Check your internet connection.");
-        const player = source.createPlayer();
-        player.style.width = "100%";
-        player.style.height = "100%";
-        shell.appendChild(player);
-        await player.ruffle().load("stickempires2.37.swf");
-        status.hidden = true;
-      } catch (error) {
-        status.textContent = error && error.message
-          ? error.message
-          : "The game could not be loaded in this browser.";
+
+      function showError(error) {
+        status.hidden = false;
+        const message = document.createElement("p");
+        message.textContent = "The game could not load. Check your connection and try again.";
+        const retry = document.createElement("button");
+        retry.id = "retry";
+        retry.type = "button";
+        retry.textContent = "Try again";
+        retry.addEventListener("click", startGame);
+        const detail = document.createElement("p");
+        detail.className = "detail";
+        detail.textContent = error && error.message ? error.message : "The Flash player is unavailable.";
+        status.replaceChildren(message, retry, detail);
       }
+
+      async function startGame() {
+        status.hidden = false;
+        status.replaceChildren(document.createTextNode("Loading Stick Empires…"));
+        try {
+          const source = window.RufflePlayer && window.RufflePlayer.newest();
+          if (!source) throw new Error("Ruffle did not load. Check your internet connection.");
+          shell.querySelector("ruffle-player")?.remove();
+          const player = source.createPlayer();
+          player.style.width = "100%";
+          player.style.height = "100%";
+          shell.appendChild(player);
+          await player.ruffle().load("stickempires2.37.swf");
+          status.hidden = true;
+        } catch (error) {
+          showError(error);
+        }
+      }
+
+      startGame();
     })();
   </script>
 </body>
